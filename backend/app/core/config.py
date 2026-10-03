@@ -16,8 +16,15 @@ class Settings(BaseSettings):
     LLM_TEMPERATURE: float = 0.3
     LLM_NUM_CTX: int = 8192
     LLM_TIMEOUT: int = 120
+    STOCK_JURY_EVALUATION_DATASET: str = "data/stock_jury_evaluation.json"
+    STOCK_JURY_APPROVED_METRICS: str = "data/stock_jury_approved_metrics.json"
     
     GOOGLE_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    OPENAI_BASE_URL: str = ""
+    ANTHROPIC_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
+    OPENROUTER_API_KEY: str = ""
     
     class Config:
         case_sensitive = True
