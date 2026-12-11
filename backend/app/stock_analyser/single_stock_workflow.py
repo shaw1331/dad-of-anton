@@ -3,9 +3,7 @@ from __future__ import annotations
 from app.stock_analyser.tasks import (
     SHARED_INPUT_FIELDS,
     SHARED_TASKS,
-    CalculateLevelsTask,
     ScrapeSingleStockTask,
-    ScrapeTradingViewTask,
 )
 from app.workflow.base_workflow_config import BaseWorkflowConfig, InputField
 from app.workflow.workflow_orchestrator_v1.workflow_registry import WORKFLOWS
@@ -25,8 +23,6 @@ SINGLE_STOCK_ANALYSER_WORKFLOW = BaseWorkflowConfig(
     ],
     tasks=[
         ScrapeSingleStockTask,
-        ScrapeTradingViewTask,
-        CalculateLevelsTask,
         *SHARED_TASKS,
     ],
 )

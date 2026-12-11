@@ -38,11 +38,13 @@ def __getattr__(name: str):
         from app.stock_analyser.tasks.calculate_levels import CalculateLevelsTask
         return CalculateLevelsTask
     if name == "SHARED_TASKS":
+        from app.stock_analyser.tasks.scrape_tradingview import ScrapeTradingViewTask
+        from app.stock_analyser.tasks.calculate_levels import CalculateLevelsTask
         from app.stock_analyser.tasks.scrape_trendlyne import ScrapeTrendlyneTask
         from app.stock_analyser.tasks.scrape_news import ScrapeNewsTask
         from app.stock_analyser.tasks.analyze_news import AnalyzeNewsTask
         from app.stock_analyser.tasks.analyze_stocks import AnalyzeStocksTask
-        return [ScrapeTrendlyneTask, ScrapeNewsTask, AnalyzeNewsTask, AnalyzeStocksTask]
+        return [ScrapeTradingViewTask, CalculateLevelsTask, ScrapeTrendlyneTask, ScrapeNewsTask, AnalyzeNewsTask, AnalyzeStocksTask]
     if name == "SHARED_INPUT_FIELDS":
         from app.stock_analyser.analysis.factory import AnalysisFactory
         from app.workflow.base_workflow_config import InputField
