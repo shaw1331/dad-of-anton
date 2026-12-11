@@ -39,8 +39,8 @@ def __getattr__(name: str):
         return CalculateLevelsTask
     if name == "SHARED_TASKS":
         from app.stock_analyser.tasks.scrape_tradingview import ScrapeTradingViewTask
-        from app.stock_analyser.tasks.scrape_trendlyne import ScrapeTrendlyneTask
         from app.stock_analyser.tasks.calculate_levels import CalculateLevelsTask
+        from app.stock_analyser.tasks.scrape_trendlyne import ScrapeTrendlyneTask
         from app.stock_analyser.tasks.scrape_news import ScrapeNewsTask
         from app.stock_analyser.tasks.analyze_news import AnalyzeNewsTask
         from app.stock_analyser.tasks.analyze_stocks import AnalyzeStocksTask
