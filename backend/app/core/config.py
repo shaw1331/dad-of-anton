@@ -18,7 +18,8 @@ class Settings(BaseSettings):
     LLM_TIMEOUT: int = 120
     
     GOOGLE_API_KEY: str = ""
-    
+    XAI_API_KEY: str = ""
+
     class Config:
         case_sensitive = True
         env_file = ".env"

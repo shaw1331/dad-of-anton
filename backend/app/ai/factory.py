@@ -48,11 +48,18 @@ class AgentFactory:
             "model": settings.LLM_MODEL,
             "model_provider": settings.LLM_PROVIDER,
             "temperature": settings.LLM_TEMPERATURE,
-            "num_ctx": settings.LLM_NUM_CTX,
         }
+
+        if settings.LLM_PROVIDER == "ollama":
+            kwargs["num_ctx"] = settings.LLM_NUM_CTX
 
         if settings.LLM_PROVIDER == "google_genai":
             kwargs["google_api_key"] = settings.GOOGLE_API_KEY
+
+        if settings.LLM_PROVIDER == "xai":
+            kwargs["timeout"] = settings.LLM_TIMEOUT
+            if settings.XAI_API_KEY:
+                kwargs["api_key"] = settings.XAI_API_KEY
 
         llm = init_chat_model(**kwargs)
 
