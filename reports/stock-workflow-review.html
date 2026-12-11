@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Analysis Workflow — Technical Review & Roadmap</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --surface: #11161d;
+    --surface-2: #171e28;
+    --border: #232c38;
+    --text: #e6ebf1;
+    --muted: #8b98a8;
+    --accent: #4f8ef7;
+    --accent-soft: rgba(79,142,247,.12);
+    --green: #3fb96f;
+    --green-soft: rgba(63,185,111,.12);
+    --amber: #e0a63f;
+    --amber-soft: rgba(224,166,63,.12);
+    --red: #e05c5c;
+    --red-soft: rgba(224,92,92,.12);
+    --purple: #a678e8;
+    --purple-soft: rgba(166,120,232,.12);
+    --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    line-height: 1.65; font-size: 15.5px;
+  }
+  .layout { display: flex; max-width: 1440px; margin: 0 auto; }
+
+  /* Sidebar nav */
+  nav {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    width: 250px; flex-shrink: 0; padding: 32px 20px;
+    border-right: 1px solid var(--border);
+  }
+  nav .brand { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  nav .brand span { color: var(--accent); }
+  nav .sub { color: var(--muted); font-size: 12px; margin-bottom: 28px; }
+  nav a {
+    display: block; color: var(--muted); text-decoration: none;
+    font-size: 13.5px; padding: 6px 10px; border-radius: 6px; margin-bottom: 2px;
+  }
+  nav a:hover { background: var(--surface-2); color: var(--text); }
+  nav .nav-group { color: var(--muted); opacity: .55; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 6px 10px; }
+
+  main { flex: 1; padding: 48px 56px 120px; max-width: 1080px; }
+
+  /* Hero */
+  .hero { margin-bottom: 48px; }
+  .hero h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin-bottom: 12px; }
+  .hero h1 em { font-style: normal; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 16px; max-width: 720px; }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .meta-chip {
+    font-size: 12px; color: var(--muted); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px;
+  }
+
+  h2 {
+    font-size: 24px; font-weight: 750; letter-spacing: -.01em;
+    margin: 64px 0 8px; padding-top: 24px; border-top: 1px solid var(--border);
+  }
+  h2:first-of-type { border-top: none; }
+  h2 .num { color: var(--accent); font-family: var(--mono); font-size: 18px; margin-right: 10px; }
+  h3 { font-size: 18px; font-weight: 700; margin: 36px 0 10px; }
+  h4 { font-size: 15.5px; font-weight: 650; margin: 24px 0 8px; }
+  p.lead { color: var(--muted); margin-bottom: 20px; max-width: 820px; }
+  p { margin-bottom: 14px; max-width: 860px; }
+  ul, ol { margin: 0 0 16px 22px; max-width: 840px; }
+  li { margin-bottom: 6px; }
+  code {
+    font-family: var(--mono); font-size: 13px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 5px; padding: 1.5px 6px; color: #a9c7f0;
+  }
+
+  /* Stat cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 28px 0; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .stat .v { font-size: 30px; font-weight: 800; font-family: var(--mono); letter-spacing: -.02em; }
+  .stat .l { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .stat.red .v { color: var(--red); }
+  .stat.amber .v { color: var(--amber); }
+  .stat.blue .v { color: var(--accent); }
+  .stat.green .v { color: var(--green); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; margin: 18px 0 28px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left; padding: 11px 14px; color: var(--muted);
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em;
+    border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap;
+  }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.015); }
+  td code { font-size: 12px; }
+
+  /* Badges */
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .03em;
+    padding: 2.5px 9px; border-radius: 99px; white-space: nowrap;
+  }
+  .b-p0 { background: var(--red-soft); color: var(--red); }
+  .b-p1 { background: var(--amber-soft); color: var(--amber); }
+  .b-p2 { background: var(--accent-soft); color: var(--accent); }
+  .b-p3 { background: var(--purple-soft); color: var(--purple); }
+  .b-s { background: var(--green-soft); color: var(--green); }
+  .b-m { background: var(--amber-soft); color: var(--amber); }
+  .b-l { background: var(--red-soft); color: var(--red); }
+  .b-ready { background: var(--green-soft); color: var(--green); }
+  .b-partial { background: var(--amber-soft); color: var(--amber); }
+  .b-needs { background: var(--red-soft); color: var(--red); }
+
+  /* Callouts */
+  .callout {
+    border: 1px solid var(--border); border-left-width: 4px; border-radius: 10px;
+    padding: 16px 20px; margin: 20px 0; background: var(--surface); max-width: 880px;
+  }
+  .callout .t { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .callout p { margin-bottom: 8px; font-size: 14px; }
+  .callout p:last-child { margin-bottom: 0; }
+  .c-red { border-left-color: var(--red); }
+  .c-red .t { color: var(--red); }
+  .c-amber { border-left-color: var(--amber); }
+  .c-amber .t { color: var(--amber); }
+  .c-blue { border-left-color: var(--accent); }
+  .c-blue .t { color: var(--accent); }
+  .c-green { border-left-color: var(--green); }
+  .c-green .t { color: var(--green); }
+
+  /* Diagram */
+  .diagram {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 24px; margin: 20px 0; overflow-x: auto;
+  }
+  .diagram pre {
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.5; color: #b8c6d8;
+  }
+  .diagram .hot { color: var(--red); font-weight: 700; }
+  .diagram .par { color: var(--green); font-weight: 700; }
+
+  /* Recommendation cards */
+  .rec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+  @media (max-width: 900px) { .rec-grid { grid-template-columns: 1fr; } }
+  .rec {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .rec .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+  .rec .name { font-weight: 700; font-size: 15px; }
+  .rec .tags { display: flex; gap: 6px; flex-shrink: 0; }
+  .rec p { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
+  .rec .why { font-size: 13px; color: var(--text); }
+  .rec .why b { color: var(--accent); font-weight: 600; }
+
+  /* Roadmap */
+  .phase {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 22px 24px; margin: 16px 0;
+  }
+  .phase h4 { margin: 0 0 4px; font-size: 16px; }
+  .phase .ph-sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .phase ul { margin-bottom: 0; }
+  .phase li { font-size: 14px; }
+
+  details { margin: 12px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; max-width: 880px; }
+  summary { cursor: pointer; padding: 12px 18px; font-weight: 600; font-size: 14px; color: var(--accent); }
+  details .body { padding: 4px 18px 16px; }
+  details pre {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px; font-family: var(--mono); font-size: 12px; overflow-x: auto; line-height: 1.55; color: #b8c6d8;
+  }
+
+  footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 1000px) {
+    nav { display: none; }
+    main { padding: 32px 22px 80px; }
+  }
+  @media print {
+    nav { display: none; }
+    body { background: #fff; color: #111; }
+    main { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav>
+  <div class="brand">Workflow Review <span>●</span></div>
+  <div class="sub">stock_analyser · Dec 2025</div>
+
+  <div class="nav-group">Overview</div>
+  <a href="#exec">Executive Summary</a>
+  <a href="#system">How It Works Today</a>
+  <a href="#critical">Critical Findings</a>
+
+  <div class="nav-group">Deep Dives</div>
+  <a href="#improvements">Improvements</a>
+  <a href="#prompts">Prompt &amp; LLM Layer</a>
+  <a href="#features">New Features</a>
+
+  <div class="nav-group">Strategy</div>
+  <a href="#benchmarking">Accuracy Benchmarking</a>
+  <a href="#efficiency">Efficiency Plan</a>
+  <a href="#roadmap">Prioritized Roadmap</a>
+</nav>
+
+<main>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <h1>Stock Analysis Workflow<br><em>Technical Review &amp; Improvement Roadmap</em></h1>
+  <p>A full-stack audit of the <code>stock_analyser</code> and <code>single_stock_analyser</code> workflows — covering the orchestration engine, scrapers, prompt/LLM layer, and frontend — with concrete improvements, new feature proposals, an accuracy benchmarking framework, and an efficiency plan.</p>
+  <div class="meta-row">
+    <span class="meta-chip">📅 Dec 3, 2025</span>
+    <span class="meta-chip">🗂 4 parallel code audits (orchestration · scrapers · prompts · frontend)</span>
+    <span class="meta-chip">⚙️ FastAPI + Next.js 15 + Supabase + LangChain</span>
+    <span class="meta-chip">📦 2 workflows · 7 tasks each · 4 data sources</span>
+  </div>
+</div>
+
+<!-- ============ EXEC SUMMARY ============ -->
+<h2 id="exec"><span class="num">01</span>Executive Summary</h2>
+<p class="lead">The system is well-architected at the seams — clean factory patterns, a registry-based workflow engine, structured LLM output via Pydantic. But the audit surfaced <b>one silent data-correctness bug</b>, heavy orchestration overhead, zero observability, and no way to know whether the AI's calls are actually right.</p>
+
+<div class="stats">
+  <div class="stat red"><div class="v">1</div><div class="l">Silent ordering bug — <code>calculate_levels</code> runs before <code>scrape_trendlyne</code>, so levels never see Trendlyne data</div></div>
+  <div class="stat amber"><div class="v">~46</div><div class="l">Supabase round-trips per run (orchestration overhead alone)</div></div>
+  <div class="stat amber"><div class="v">~302</div><div class="l">Sequential HTTP calls for a full NIFTY50 run, incl. ~147s of forced sleep</div></div>
+  <div class="stat red"><div class="v">0</div><div class="l">Retries, timeouts, resume, or accuracy measurement anywhere in the pipeline</div></div>
+</div>
+
+<div class="callout c-red">
+  <div class="t">🔴 The single most important fix</div>
+  <p><code>SHARED_TASKS</code> in <code>backend/app/stock_analyser/tasks/__init__.py:47</code> orders tasks as <code>scrape_tradingview → calculate_levels → scrape_trendlyne</code>. Since <code>calculate_levels</code> reads the <code>scrape_trendlyne</code> output (<code>calculate_levels.py:20-23</code>), every run computes entry/stop-loss/target levels <b>without Trendlyne technicals</b> — silently falling back to candles-only logic. One-line fix, immediate accuracy impact on every downstream recommendation.</p>
+</div>
+
+<div class="callout c-blue">
+  <div class="t">🔵 The strategic gap</div>
+  <p>The workflow produces BUY/HOLD/SELL verdicts with confidence scores — but nothing ever checks them against reality. The good news: everything needed for a backtest harness <b>already lives in Supabase</b> (per-task outputs, recommendations, 60 daily candles per ticker, deterministic levels). Benchmarking is unblocked from day one — it just needs to be built.</p>
+</div>
+
+<!-- ============ SYSTEM ============ -->
+<h2 id="system"><span class="num">02</span>How the Workflow Works Today</h2>
+<p class="lead">Both workflows share the same 6-task tail (<code>SHARED_TASKS</code>) after stock selection. Execution is strictly sequential, each task is a sync function wrapped in <code>asyncio.to_thread</code>, and state flows through an in-memory context dict.</p>
+
+<div class="diagram">
+<pre>
+ POST /api/v1/workflows/{name}/trigger          APScheduler (daily 09:00 IST)
+        │                                               │
+        ▼                                               ▼
+ create_run() ── 8 Supabase calls (1 run + 7 task rows, sync on API thread)
+        │
+        ▼  BackgroundTasks.add_task(run_workflow)
+ ┌──────────────────────────────────────────────────────────────────┐
+ │  run_workflow(run_id)  — strictly sequential, ~38 more DB calls   │
+ │                                                                    │
+ │  1. scrape_stocks        screener.in  → index constituents +      │
+ │                                        fundamentals (~52 calls)   │
+ │  2. scrape_tradingview   OHLCV 60 bars/stock (~50 calls)          │
+ │  3. <span class="hot">calculate_levels</span>     deterministic entry/SL/targets        │
+ │     <span class="hot">⚠ runs BEFORE scrape_trendlyne — Trendlyne data missing</span>     │
+ │  4. scrape_trendlyne     technicals, S/R (~100 calls, 75s sleep)  │
+ │  5. scrape_news          Groww news (~100 calls, no throttle)     │
+ │  6. analyze_news         LLM per article (structured output)      │
+ │  7. analyze_stocks       LLM per stock (structured output)        │
+ └──────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+ Final output = last task's output only → workflow_runs.output
+</pre>
+</div>
+
+<h3>Data sources</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Source</th><th>Method</th><th>Data</th><th>Fragility</th></tr>
+  <tr><td><code>screener.in</code></td><td>HTTP + BeautifulSoup on DOM IDs/classes</td><td>Index constituents, ratios, quarterly P&amp;L/BS/CF, shareholding</td><td><span class="badge b-p0">HIGH</span></td></tr>
+  <tr><td><code>trendlyne.com</code></td><td>JSON search + lazy-load HTML fragment</td><td>EMA/SMA, momentum, S/R, beta — search takes <em>first hit</em>, not exact ticker</td><td><span class="badge b-p0">HIGH</span></td></tr>
+  <tr><td><code>groww.in</code></td><td>Public JSON REST</td><td>News summaries + URLs — disambiguation is first <code>entity_type=="Stocks"</code> hit</td><td><span class="badge b-p1">MEDIUM</span></td></tr>
+  <tr><td><code>TradingView</code></td><td>Unofficial <code>tv_scraper</code> client, new session per call</td><td>Daily OHLCV candles</td><td><span class="badge b-p1">MED-HIGH</span></td></tr>
+</table>
+</div>
+
+<h3>Prompt / strategy layer</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Strategy</th><th>Style</th><th>Output</th><th>Key weakness</th></tr>
+  <tr><td><code>momentum</code></td><td>~450-line system prompt, 8-step process, integrity checklist</td><td><code>MomentumAnalysis</code> (Pydantic)</td><td>High token cost; schema fields (<code>conviction</code>, <code>trade_plan</code>) under-specified in prompt; no few-shots</td></tr>
+  <tr><td><code>swing_momentum</code></td><td>Short inline guardrails; inherits momentum human prompt</td><td>Same model</td><td>Mojibake in string (<code>4ΓÇô8</code>); appends raw <code>str(candles)</code> — noisy context</td></tr>
+  <tr><td><code>value_investing</code></td><td>~12-line Graham/Buffett bullets</td><td><code>ValueInvestingAnalysis</code></td><td>No decision rules, no confidence rubric, no anti-hallucination guards; formatter is placeholder-depth</td></tr>
+  <tr><td><code>news_analysis</code></td><td>Field-by-field spec, strong numeric extraction rules</td><td><code>AnalyzedNewsArticle</code></td><td>Analyzes <code>"[Could not extract content]"</code> placeholders; no id echo-through; no injection delimiters</td></tr>
+</table>
+</div>
+
+<!-- ============ CRITICAL ============ -->
+<h2 id="critical"><span class="num">03</span>Critical Findings</h2>
+<p class="lead">Items that actively degrade output quality or risk production failure today. Fix these before anything else.</p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>#</th><th>Finding</th><th>Evidence</th><th>Impact</th><th>Fix</th></tr>
+  <tr>
+    <td><span class="badge b-p0">P0</span></td>
+    <td><b>Task ordering bug</b> — <code>calculate_levels</code> executes before <code>scrape_trendlyne</code></td>
+    <td><code>tasks/__init__.py:47</code>, <code>calculate_levels.py:20-23</code></td>
+    <td>Every run's entry/SL/target levels silently ignore Trendlyne technicals</td>
+    <td><span class="badge b-s">S</span> Reorder to <code>scrape_trendlyne → scrape_tradingview → calculate_levels</code></td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p0">P0</span></td>
+    <td><b>Orphaned "running" runs</b> — server restart mid-run leaves runs stuck forever</td>
+    <td><code>main.py:19-23</code> (no startup sweep); <code>current_task_index</code> written but never used to resume</td>
+    <td>DB fills with zombie runs; no recovery path</td>
+    <td><span class="badge b-m">M</span> Startup sweep → mark stale <code>running</code> as failed, or resume from <code>current_task_index</code></td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p0">P0</span></td>
+    <td><b>No timeouts</b> — <code>LLM_TIMEOUT</code> exists in config but is never passed to the model</td>
+    <td><code>core/config.py:18</code> vs <code>ai/factory.py:48-57</code>; no <code>wait_for</code> around tasks</td>
+    <td>One hung LLM/scraper call blocks a worker indefinitely</td>
+    <td><span class="badge b-s">S</span> Pass <code>timeout=</code> to <code>init_chat_model</code>; wrap task runs in <code>asyncio.wait_for</code></td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p0">P0</span></td>
+    <td><b>Human-prompt data holes invite hallucination</b> — Relative Strength block always <code>N/A</code>, ATR% hard-coded <code>N/A</code>, <code>data_as_of</code> is runtime not scrape time</td>
+    <td><code>momentum_formatter.py:97,180-184,262-263</code> vs system prompt mandating an RS step</td>
+    <td>Model is ordered to analyze data it doesn't have → confabulated RS narratives</td>
+    <td><span class="badge b-s">S</span> Populate real values or remove the mandated steps</td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p1">P1</span></td>
+    <td><b>Scheduler duplicate-fire risk</b> — daily job has no <code>max_instances=1</code>; every uvicorn worker starts its own scheduler</td>
+    <td><code>scheduler/__init__.py:20-26</code> (contrast CMP job which sets it), <code>main.py:20-21</code></td>
+    <td>Duplicate expensive runs; double LLM cost</td>
+    <td><span class="badge b-s">S</span> <code>max_instances=1</code>, <code>coalesce=True</code>, enforce <code>--workers 1</code></td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p1">P1</span></td>
+    <td><b>Partial failures reported as "completed"</b> — per-ticker errors are swallowed inside tasks</td>
+    <td><code>analyze_stocks.py:83-98</code>, <code>scrape_news.py:52-58</code></td>
+    <td>A run with 40% failed tickers looks fully successful; no <code>partial</code> status exists</td>
+    <td><span class="badge b-m">M</span> Add <code>completed_with_errors</code> status + surface failed-ticker counts</td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p1">P1</span></td>
+    <td><b>Ticker disambiguation by "first search hit"</b> on both Trendlyne and Groww</td>
+    <td><code>trendlyne_scraper/mappers.py:246-249</code>, <code>groww_scraper/scraper.py:39-44</code></td>
+    <td>Wrong company's technicals/news can feed an analysis — an accuracy poison pill</td>
+    <td><span class="badge b-s">S</span> Exact-symbol match against search results; fail loudly if absent</td>
+  </tr>
+  <tr>
+    <td><span class="badge b-p1">P1</span></td>
+    <td><b>Strategy default mismatch</b> — workflow input defaults to <code>momentum</code>, but <code>AnalyzeStocksTask</code> falls back to <code>value_investing</code></td>
+    <td><code>tasks/__init__.py:52-59</code> vs <code>analyze_stocks.py:27</code></td>
+    <td>Silent strategy change when input key missing</td>
+    <td><span class="badge b-s">S</span> Single source of truth for the default</td>
+  </tr>
+</table>
+</div>
+
+<!-- ============ IMPROVEMENTS ============ -->
+<h2 id="improvements"><span class="num">04</span>Improvements by Layer</h2>
+
+<h3>4.1 Orchestration &amp; Reliability</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Improvement</th><th>Priority</th><th>Effort</th><th>Detail</th></tr>
+  <tr><td>Fix task DAG order (Trendlyne before levels)</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td>One-line reorder in <code>SHARED_TASKS</code></td></tr>
+  <tr><td>Task timeouts + LLM timeout wiring</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td><code>asyncio.wait_for</code> around <code>task.run</code>; pass <code>settings.LLM_TIMEOUT</code> to <code>init_chat_model</code></td></tr>
+  <tr><td>Startup recovery sweep for orphaned runs</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-m">M</span></td><td>On lifespan start: fail or resume runs stuck in <code>running</code></td></tr>
+  <tr><td>Per-task retry with backoff (transient scrape/LLM failures)</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Orchestrator-level retry policy per task class; scrapers already retry HTTP, tasks don't</td></tr>
+  <tr><td><code>completed_with_errors</code> status + failed-ticker manifest</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Enum + schema + UI badge; count errors embedded in task outputs</td></tr>
+  <tr><td>Batch DB writes in <code>create_run</code> (7 inserts → 1)</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>Cuts trigger latency; merge <code>update_running</code> + <code>update_status</code> where possible</td></tr>
+  <tr><td>Scheduler hardening</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td><code>max_instances=1</code>, <code>coalesce=True</code>, <code>misfire_grace_time</code>; document single-worker constraint</td></tr>
+  <tr><td>Resume / partial re-run from failed task</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-l">L</span></td><td>Skip <code>completed</code> task rows, rebuild ctx from persisted outputs</td></tr>
+  <tr><td>Idempotency keys on trigger</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td>Unique on <code>(workflow_name, input_hash, date)</code> for scheduled runs</td></tr>
+  <tr><td>Run cancellation flag</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td><code>cancel_requested</code> column checked between tasks</td></tr>
+  <tr><td>Move execution out-of-process (Arq / Celery / Dramatiq)</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-l">L</span></td><td>Required before multi-worker; orchestrator becomes enqueue-only state machine</td></tr>
+</table>
+</div>
+
+<h3>4.2 Scrapers &amp; Data Quality</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Improvement</th><th>Priority</th><th>Effort</th><th>Detail</th></tr>
+  <tr><td>Exact-ticker matching on Trendlyne/Groww search</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td>Never take "first hit"; match symbol field exactly, else raise</td></tr>
+  <tr><td>Numeric coercion &amp; validation layer on scraped fundamentals</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>P/E, ROE, market cap stored as strings today; parse to floats, guard negative/absurd values, normalize ₹ Cr/Lakh units</td></tr>
+  <tr><td>Freshness assertions</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>Verify latest quarter column is current; verify last TV candle is latest session; stamp <code>scraped_at</code> on Trendlyne DTO (currently missing)</td></tr>
+  <tr><td>Index-constituent cache (24h TTL)</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>Index membership barely changes; screener company pages cacheable 12–24h; trendlyne technicals 1–4h intraday</td></tr>
+  <tr><td>Bounded concurrency with token-bucket rate limiter</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td><code>httpx</code> + <code>asyncio.Semaphore(5-10)</code>; keep average 1.5s inter-request to stay polite; Groww news loop currently has <em>no</em> throttle</td></tr>
+  <tr><td>429 handling: honor <code>Retry-After</code>, add jitter</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-s">S</span></td><td>Today: fixed 30s sleep within attempt budget, no jitter, single static User-Agent</td></tr>
+  <tr><td>News dedup (URL/id) + relevance check</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-s">S</span></td><td>No dedup today; no ticker-mention verification at scrape time</td></tr>
+  <tr><td>Actually raise typed exceptions (<code>RateLimitError</code>, <code>NotFoundError</code>)</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-s">S</span></td><td>Defined in <code>exceptions.py</code> but never thrown; failures surface as <code>None</code></td></tr>
+  <tr><td>Raw payload snapshots for replay</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>New <code>scrape_snapshots</code> table — raw HTML/JSON + <code>{source, status, scraped_at, parser_git_sha, run_id}</code>. Foundation for backtesting (see §07)</td></tr>
+</table>
+</div>
+
+<h3 id="prompts">4.3 Prompt &amp; LLM Layer</h3>
+<p class="lead">The momentum system prompt is genuinely strong on guardrails — but it's expensive (~450 lines per stock call), partially redundant with the deterministic <code>compute_levels</code>, and its schema/prompt contract has holes.</p>
+<div class="table-wrap">
+<table>
+  <tr><th>Improvement</th><th>Priority</th><th>Effort</th><th>Detail</th></tr>
+  <tr><td>Align schema ↔ prompt for momentum</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td><code>conviction</code> is required in the Pydantic model but undefined in the prompt; map it to the same enum as <code>CalculatedLevels.conviction</code>. Either spec <code>trade_plan</code> population ("copy/adapt TradeView levels, never invent prices") or drop it</td></tr>
+  <tr><td>Fix human-prompt data honesty</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td>Real RS-vs-Nifty data (or remove the RS step), computed ATR%, <code>data_as_of</code> from scrape metadata</td></tr>
+  <tr><td>Structured-output retry/fallback layer</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-m">M</span></td><td>On schema failure: retry with error feedback → fall back to JSON-mode + manual <code>model_validate_json</code> → capture raw text. Ollama + nested schemas is a known fragility point</td></tr>
+  <tr><td>Value-investing parity pass</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Expand to momentum-grade structure: data-only rule, margin-of-safety framework, peer-relative valuation, confidence rubric, <code>key_factors</code> as <code>{factor, evidence}</code>; upgrade formatter to tables + shareholding + multi-quarter trends</td></tr>
+  <tr><td>Token-efficiency compression of momentum.md</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Move scoring weights to the human-prompt footer; keep system to principles + decision rules. Target 40–60% system-token reduction → direct cost/latency win × every stock × every run</td></tr>
+  <tr><td>Fix swing_momentum encoding + summarize candles</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>Fix <code>4ΓÇô8</code> mojibake; replace <code>str(60 bars)</code> with last 5–10 OHLCV + range stats</td></tr>
+  <tr><td>News agent: id echo-through + injection delimiters</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>Pass <code>news_id/url/source/pub_date</code> in a JSON header, instruct echo-unchanged; wrap content in <code>&lt;&lt;&lt;DOCUMENT&gt;&gt;&gt;</code>; skip analysis when content extraction failed (return LOW + <code>missing_data</code>)</td></tr>
+  <tr><td>Add few-shot examples (1–2 per strategy)</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td>Especially a HOLD-with-missing-data example; none exist anywhere today</td></tr>
+  <tr><td>Post-parse grounding validation node</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td>Regex-extract numbers from <code>reasoning</code>/<code>evidence</code>, verify ⊆ formatted input; cross-check LLM recommendation vs <code>compute_levels</code> verdict; downgrade confidence on mismatch</td></tr>
+  <tr><td>Internal dimension scores for verification</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td>Optional <code>dimension_scores</code> field matching the 6 momentum dimensions → server-side recompute of <code>momentum_score</code>, flag &gt;0.15 delta</td></tr>
+  <tr><td>Delete dead code paths</td><td><span class="badge b-p3">P3</span></td><td><span class="badge b-s">S</span></td><td><code>format_stock_summary</code> (uses stale <code>quarterly</code> key, unused); <code>NewsAnalysisResult.impact_distribution</code> never built; unused root <code>scraper/config.py</code>; <code>TriggerType</code> enum unused</td></tr>
+</table>
+</div>
+
+<h3>4.4 Frontend</h3>
+<div class="callout c-amber">
+  <div class="t">🟡 The core product value never reaches the screen</div>
+  <p><code>run.output</code> — the aggregated analysis deliverable — is persisted by the orchestrator but rendered <b>nowhere</b> in the frontend (zero references). Users read raw JSON in per-task modals via <code>@uiw/react-json-view</code>. The single highest-leverage frontend change is a structured results dashboard: ticker → recommendation, confidence, rationale, expandable evidence.</p>
+</div>
+<div class="table-wrap">
+<table>
+  <tr><th>Improvement</th><th>Priority</th><th>Effort</th><th>Detail</th></tr>
+  <tr><td>Render <code>analyze_stocks</code> output as a verdict table</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td>Ticker / recommendation / confidence / levels / error; expand for rationale. Data already in task output JSON</td></tr>
+  <tr><td>Show <code>run.output</code> + <code>run.error</code> on run detail</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td>Summary card above task list</td></tr>
+  <tr><td>Fix silent failures: trigger try/catch, API <code>detail</code> parsing, poll error handling</td><td><span class="badge b-p0">P0</span></td><td><span class="badge b-s">S</span></td><td><code>workflows/page.tsx:78-86</code>, <code>lib/api/client.ts:11-12</code>, poll <code>.catch(() =&gt; {})</code> swallows errors</td></tr>
+  <tr><td>Poll workflows list while any run is active</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-s">S</span></td><td>List page fetches once on mount; running jobs go stale</td></tr>
+  <tr><td>TanStack Query for workflows/runs/trades</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Replaces manual <code>useEffect</code> fetching everywhere; shared cache, dedup, background revalidation</td></tr>
+  <tr><td>OpenAPI → TypeScript codegen (or Zod schemas for run outputs)</td><td><span class="badge b-p1">P1</span></td><td><span class="badge b-m">M</span></td><td>Kills the <code>Record&lt;string, any&gt;</code> proliferation between FastAPI and the UI</td></tr>
+  <tr><td>SSE/WebSocket for run progress (replace 5s polling)</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-l">L</span></td><td>~720 requests/hour per open tab today</td></tr>
+  <tr><td>Toast system + a11y pass (tables, combobox, error messages)</td><td><span class="badge b-p2">P2</span></td><td><span class="badge b-m">M</span></td><td><code>alert()</code> for validation today; <code>error.tsx</code> hides the message</td></tr>
+  <tr><td><code>router.push</code> instead of <code>window.location.href</code></td><td><span class="badge b-p3">P3</span></td><td><span class="badge b-s">S</span></td><td>Keeps client state; 3 call sites</td></tr>
+</table>
+</div>
+
+<!-- ============ FEATURES ============ -->
+<h2 id="features"><span class="num">05</span>New Feature Opportunities</h2>
+<p class="lead">Ranked by value, with an honest read on whether the backend already has the data.</p>
+
+<div class="rec-grid">
+
+  <div class="rec">
+    <div class="head"><div class="name">📊 Analysis Results Dashboard</div><div class="tags"><span class="badge b-p0">P0</span><span class="badge b-ready">Data ready</span></div></div>
+    <p>Verdict table from run output: ticker, recommendation, confidence, entry/SL/targets, one-click rationale. Filter "BUY only", sort by confidence.</p>
+    <div class="why"><b>Why first:</b> this is the product. Everything else orbits it. Pure frontend + optional typed endpoint.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🎯 Stock Hub — /stocks/[ticker]</div><div class="tags"><span class="badge b-p0">P0</span><span class="badge b-ready">Data ready</span></div></div>
+    <p>Unified page: candlestick chart + Trendlyne technicals + Groww news + latest analysis run for that ticker. Kills the four tool silos.</p>
+    <div class="why"><b>Backend:</b> all four endpoints exist; needs a "runs by ticker" query or client-side filter.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">📈 Candlestick Charts</div><div class="tags"><span class="badge b-p1">P1</span><span class="badge b-ready">Data ready</span></div></div>
+    <p><code>lightweight-charts</code> over the existing <code>/tradingview/candles</code> endpoint. Overlay computed entry/SL/target levels from <code>calculate_levels</code>.</p>
+    <div class="why"><b>Why:</b> the OHLCV <em>table</em> is the weakest UX in the app; charts are table-stakes for a trading tool.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🏆 AI Accuracy Dashboard</div><div class="tags"><span class="badge b-p1">P1</span><span class="badge b-partial">Partial data</span></div></div>
+    <p>Hit-rate of historical BUY calls vs realized forward returns; calibration curve (confidence buckets vs outcomes); strategy leaderboard (momentum vs swing vs value).</p>
+    <div class="why"><b>Backend:</b> run outputs have verdicts; needs a nightly labeling job + <code>/analytics/*</code> endpoints (see §07).</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🔀 Run Comparison (Diff)</div><div class="tags"><span class="badge b-p1">P1</span><span class="badge b-ready">Data ready</span></div></div>
+    <p>Pick two runs (e.g. today vs yesterday, momentum vs value) → diff verdicts, level changes, new/dropped tickers.</p>
+    <div class="why"><b>Backend:</b> all in <code>workflow_runs.output</code>; needs a compare endpoint or client diff.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🔔 Completion Notifications</div><div class="tags"><span class="badge b-p1">P1</span><span class="badge b-needs">New backend</span></div></div>
+    <p>Telegram/email/webhook on run completion with the top picks inline. Scheduled 09:00 IST runs currently vanish into the DB.</p>
+    <div class="why"><b>Hook point:</b> post-<code>update_status(completed)</code> in the orchestrator, branch on <code>trigger_type</code>.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🧠 Contradiction Detection (News ↔ Technicals)</div><div class="tags"><span class="badge b-p2">P2</span><span class="badge b-partial">Partial data</span></div></div>
+    <p>Explicit <code>news_technical_alignment: ALIGNED | CONFLICTING | NEUTRAL</code> field. "Strong momentum + bearish news flood" is a distinct, tradeable signal.</p>
+    <div class="why"><b>Why:</b> news and technicals are already both in context — the model is never asked to reconcile them.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🗳 Self-Consistency Voting</div><div class="tags"><span class="badge b-p2">P2</span><span class="badge b-partial">Partial data</span></div></div>
+    <p>Sample the LLM N=3 times at temp 0.3, majority-vote the recommendation, report agreement as a meta-confidence signal.</p>
+    <div class="why"><b>Cost note:</b> 3× LLM calls — enable per-run as an input flag, or only for borderline-confidence cases.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">📁 Portfolio-Level Synthesis Task</div><div class="tags"><span class="badge b-p2">P2</span><span class="badge b-partial">Partial data</span></div></div>
+    <p>New final task for the index workflow: sector concentration of BUY calls, correlated-risk warning, top-N conviction ranking across the whole index.</p>
+    <div class="why"><b>Why:</b> today 50 stocks are analyzed in isolation; the index-level story is never told.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">⭐ Watchlists + Create-Trade-from-Verdict</div><div class="tags"><span class="badge b-p2">P2</span><span class="badge b-needs">New backend</span></div></div>
+    <p>Saved ticker lists, one-click "analyze watchlist", and a "create trade" button on each BUY row pre-filling entry/SL/targets from <code>trade_plan</code>.</p>
+    <div class="why"><b>Backend:</b> new watchlist tables; <code>POST /trades</code> already exists for the close-the-loop half.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🗓 Scheduled-Run Management UI</div><div class="tags"><span class="badge b-p3">P3</span><span class="badge b-needs">New backend</span></div></div>
+    <p>View/edit <code>SCHEDULED_INDICES</code> and cron times without a redeploy; run history per schedule.</p>
+    <div class="why"><b>Backend:</b> config is code-only today; needs persistence + scheduler API.</div>
+  </div>
+
+  <div class="rec">
+    <div class="head"><div class="name">🛰 New Data Feeds (NSE official, yfinance, FII/DII, bulk deals)</div><div class="tags"><span class="badge b-p1">P1</span><span class="badge b-needs">New backend</span></div></div>
+    <p><b>P0:</b> NSE bhavcopy/symbol master (kills screener index fragility), yfinance <code>*.NS</code> as OHLCV backup. <b>P1:</b> FII/DII flows (regime filter), bulk/block deals (smart-money signal), results calendar (event-risk flag).</p>
+    <div class="why"><b>Why:</b> every one of these directly improves analysis accuracy, not just coverage.</div>
+  </div>
+
+</div>
+
+<!-- ============ BENCHMARKING ============ -->
+<h2 id="benchmarking"><span class="num">06</span>Benchmarking Accuracy — A Concrete Plan</h2>
+<p class="lead">The honest question: <b>are the BUY calls any good?</b> Today there's no way to know. The plan below is ordered so the first two phases ship with zero new infrastructure — everything needed is already persisted in Supabase.</p>
+
+<h3>Phase 1 — Forward-Return Backtesting <span class="badge b-p0">P0</span> <span class="badge b-m">Effort M</span></h3>
+<p>The gold standard for "was this call right". Data already captured per run:</p>
+<ul>
+  <li><code>analyze_stocks</code> output → <code>recommendation</code>, <code>confidence</code>, <code>momentum_score</code>, <code>trade_plan</code> per ticker, per strategy, per run date</li>
+  <li><code>calculate_levels</code> output → deterministic verdict + conviction (a free <b>non-LLM baseline</b> to compare against)</li>
+  <li><code>scrape_tradingview</code> → 60 daily bars per ticker at analysis time</li>
+  <li>Run timestamps → the analysis date <em>T</em></li>
+</ul>
+<details>
+  <summary>Harness design (offline script + SQL, no new scrapers for MVP)</summary>
+  <div class="body">
+<pre>
+1. Query completed runs:  SELECT id, created_at, input, output
+   FROM workflow_runs WHERE status='completed'
+
+2. For each analysis at date T:
+     label = forward_return(ticker, T, horizon) for h in [1w, 4w, 8w, 12w]
+     (re-scrape candles or read from stored snapshots — see Phase 4)
+
+3. Metrics per strategy / per prompt version:
+     • Hit rate:        P(forward_return > 0 | recommendation = BUY)
+     • Precision@k:     of the top-k confidence BUYs, how many beat Nifty?
+     • Calibration:     bucket confidence 0-100 into deciles,
+                        plot stated confidence vs realized win rate
+     • Alpha:           mean forward return of BUY basket − Nifty return
+     • Regret:          forward return of SELL calls that rallied
+
+4. Baselines (the part that makes it science):
+     (a) compute_levels only   (deterministic, no LLM)
+     (b) LLM only
+     (c) Agreement strata:     when LLM ∧ levels agree vs disagree
+     → If (c)-agree doesn't outperform, the LLM layer isn't earning its tokens.
+</pre>
+  </div>
+</details>
+
+<h3>Phase 2 — Live Leading Indicators <span class="badge b-p0">P0</span> <span class="badge b-s">Effort S</span></h3>
+<p>Don't wait weeks for forward returns — these run on every execution, today:</p>
+<ul>
+  <li><b>Deterministic-vs-LLM disagreement rate</b>: log when <code>compute_levels</code> says HOLD but LLM says BUY (and vice versa). Both already exist in the same ctx merge (<code>analyze_stocks.py:37-62</code>). A rising disagreement trend is an early warning of prompt/model drift.</li>
+  <li><b>Grounding score</b>: regex-extract every number in <code>reasoning</code>/<code>key_factors[].evidence</code>, verify each appears in the formatted input. Numbers not in input = hallucination counter.</li>
+  <li><b>Indicator-name check</b>: flag when the model cites indicators absent from the template (e.g. "stochastic") — the momentum prompt's integrity checklist explicitly forbids this; measure how often it's violated.</li>
+  <li><b>Parse/validation failure rate</b>: structured-output failures per provider/model (informs the Ollama-vs-hosted decision).</li>
+</ul>
+
+<h3>Phase 3 — Curated Eval Sets &amp; LLM-as-Judge <span class="badge b-p1">P1</span> <span class="badge b-l">Effort L</span></h3>
+<ul>
+  <li><b>Labeled stock set</b>: 20–50 NSE names with human BUY/HOLD/SELL labels → strategy accuracy against human consensus. (Note: the existing fixture <code>sample_stock_detail.json</code> uses a stale <code>quarterly</code> key — fix first.)</li>
+  <li><b>News grounding eval</b>: gold labels for impact tier / sentiment on frozen article text; numeric-extraction F1 (amounts in <code>detailed_summary</code> vs regex on source). The current news test only prints outputs — no assertions.</li>
+  <li><b>LLM-as-judge</b>: judge sees only the human prompt + model JSON → scores grounding (1–5), internal consistency, HOLD-on-missing-data adherence. Use for prompt A/B decisions, <em>not</em> as ground truth.</li>
+</ul>
+
+<h3>Phase 4 — Prompt A/B Framework &amp; Snapshots <span class="badge b-p1">P1</span> <span class="badge b-m">Effort M</span></h3>
+<ul>
+  <li>Version prompts in git; store a <code>prompt_version</code> hash in each <code>analyze_stocks</code> output → cohort analysis of "did the new prompt actually help?"</li>
+  <li>Snapshot <b>raw scrape payloads</b> (HTML/JSON + parser git SHA + run id) into a <code>scrape_snapshots</code> table. This separates two failure modes that are currently indistinguishable: <em>bad data in</em> vs <em>bad reasoning</em>.</li>
+  <li>Replay stored payloads through mapper versions → field-level parser accuracy vs a golden set.</li>
+</ul>
+
+<div class="callout c-green">
+  <div class="t">🟢 Recommended benchmarking stack (what "good" looks like in 4 weeks)</div>
+  <p><b>Week 1:</b> disagreement logging + grounding counter (Phase 2) · <b>Week 2:</b> backtest harness on historical runs (Phase 1) · <b>Week 3:</b> snapshot table + prompt versioning (Phase 4) · <b>Week 4:</b> accuracy dashboard endpoint + labeled eval set (Phase 3). By then every prompt change becomes a measurable experiment instead of a vibes-based edit.</p>
+</div>
+
+<!-- ============ EFFICIENCY ============ -->
+<h2 id="efficiency"><span class="num">07</span>Making the Workflow Efficient</h2>
+
+<h3>7.1 Where the time and calls go (NIFTY50, news enabled)</h3>
+<div class="stats">
+  <div class="stat amber"><div class="v">~302</div><div class="l">Network operations per full index run — all sequential</div></div>
+  <div class="stat amber"><div class="v">~147s</div><div class="l">Pure forced sleep (<code>REQUEST_DELAY</code>) before any real latency</div></div>
+  <div class="stat blue"><div class="v">~46</div><div class="l">Supabase ops per run — 8 at trigger + ~38 during execution</div></div>
+  <div class="stat red"><div class="v">~450</div><div class="l">Lines of system prompt re-sent per stock per run</div></div>
+</div>
+
+<h3>7.2 Parallelization — the big wall-clock win</h3>
+<p>After <code>scrape_stocks</code>, three legs are fully independent and can run concurrently:</p>
+<div class="diagram">
+<pre>
+                        ┌── <span class="par">scrape_tradingview</span> ──┐
+  scrape_stocks ────────┼── <span class="par">scrape_trendlyne</span> ────┼──► calculate_levels ──┐
+                        └── <span class="par">scrape_news</span> ──► analyze_news ──────────────┼──► analyze_stocks
+
+  Today:   T_tv + T_tl + T_news  (fully serial — Trendlyne alone ≈ 2N calls + 75s sleep)
+  Parallel: ≈ max(T_tv, T_tl, T_news) + T_levels     →  ~3× faster scrape phase
+</pre>
+</div>
+<p>Implementation path: extend <code>BaseWorkflowConfig</code> with dependency metadata (or staged groups) instead of a flat list, run each stage with <code>asyncio.gather</code>. Within tasks, bound concurrency with a semaphore + token-bucket limiter so politeness (~1.5 req/s avg per host) is preserved. <code>analyze_news</code> (LLM) and <code>calculate_levels</code> (CPU) can also overlap.</p>
+
+<h3>7.3 Within-task concurrency targets</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Task</th><th>Today</th><th>Target</th><th>Constraint</th></tr>
+  <tr><td><code>scrape_trendlyne</code></td><td>Serial, 1.5s sleep between tickers</td><td>5–8 concurrent + token bucket</td><td>Host politeness / 429 risk</td></tr>
+  <tr><td><code>scrape_news</code></td><td>Serial, <b>no throttle at all</b></td><td>5 concurrent + add throttle</td><td>Currently the rudest client; also fix that</td></tr>
+  <tr><td><code>scrape_tradingview</code></td><td>Serial, new <code>TvDatafeed()</code> per call</td><td>Shared session + 5 concurrent</td><td>Unofficial client stability</td></tr>
+  <tr><td><code>analyze_stocks</code></td><td>Serial LLM per stock (largest cost)</td><td>3–5 concurrent (Ollama: watch VRAM)</td><td>Provider rate limits / local GPU</td></tr>
+  <tr><td><code>analyze_news</code></td><td>Serial LLM per article</td><td>3–5 concurrent</td><td>Same</td></tr>
+</table>
+</div>
+
+<h3>7.4 Caching tiers</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Asset</th><th>TTL</th><th>Rationale</th></tr>
+  <tr><td>Index constituents</td><td>24h</td><td>Rebalances are rare; re-scraped every run today</td></tr>
+  <tr><td>Screener company fundamentals</td><td>12–24h</td><td>Change at most daily / post-results</td></tr>
+  <tr><td>Trendlyne technicals</td><td>1–4h intraday, 24h EOD</td><td>Indicators lag one session anyway</td></tr>
+  <tr><td>Groww news per ticker</td><td>1–6h</td><td>Keyed by <code>groww_contract_id</code></td></tr>
+  <tr><td>TV candles</td><td>Until session close</td><td>Same 60 bars fetched every run; also shared across the two scheduled index runs</td></tr>
+</table>
+</div>
+
+<h3>7.5 LLM cost reduction</h3>
+<ul>
+  <li><b>Prompt compression</b>: 40–60% system-token cut on momentum.md — multiplied by every stock × every run, this is the largest single cost lever.</li>
+  <li><b>Skip-on-stale</b>: if fundamentals snapshot &lt; 12h old and no new news, reuse prior analysis with a <code>reused: true</code> flag (input-hash memoization).</li>
+  <li><b>Cheap-model triage</b>: two-tier analysis — small local model filters the index to a shortlist, strong model deep-dives only the shortlist. Cuts per-run LLM spend roughly by the shortlist ratio.</li>
+  <li><b>Token telemetry</b> (prerequisite): LangChain usage-metadata callback → persist <code>tokens_in/out</code> per task. You can't optimize what you don't measure.</li>
+</ul>
+
+<h3>7.6 Telemetry hooks (build once, measure forever)</h3>
+<div class="table-wrap">
+<table>
+  <tr><th>Hook point</th><th>Capture</th></tr>
+  <tr><td>Orchestrator around <code>task.run</code></td><td><code>duration_ms</code> per task (timestamps exist but no derived durations are surfaced)</td></tr>
+  <tr><td><code>AgentFactory.get</code></td><td>Timeout wiring + usage-metadata callback → tokens per invocation</td></tr>
+  <tr><td><code>analyze_stocks</code> / <code>analyze_news</code> per-call</td><td><code>{ticker, latency_ms, provider, model, prompt_version}</code></td></tr>
+  <tr><td>Scraper HTTP layer</td><td>Retry counts, 429s, per-host latency (already logged — aggregate into task output <code>_meta</code>)</td></tr>
+  <tr><td>New rollup table</td><td><code>workflow_task_metrics(run_id, task, duration_ms, tokens_in, tokens_out, http_calls)</code> → efficiency trend dashboard</td></tr>
+</table>
+</div>
+
+<!-- ============ ROADMAP ============ -->
+<h2 id="roadmap"><span class="num">08</span>Prioritized Roadmap</h2>
+
+<div class="phase">
+  <h4>🚀 Phase 1 — Correctness &amp; Safety (Week 1)</h4>
+  <div class="ph-sub">All Small effort. Ship immediately — several are one-liners.</div>
+  <ul>
+    <li><b>Fix task order</b>: Trendlyne before <code>calculate_levels</code> <span class="badge b-p0">P0</span></li>
+    <li>Wire <code>LLM_TIMEOUT</code> + task-level <code>asyncio.wait_for</code> <span class="badge b-p0">P0</span></li>
+    <li>Scheduler: <code>max_instances=1</code>, <code>coalesce=True</code>, enforce single worker <span class="badge b-p0">P0</span></li>
+    <li>Exact-ticker matching on Trendlyne/Groww search <span class="badge b-p0">P0</span></li>
+    <li>Fix human-prompt data holes (RS, ATR%, <code>data_as_of</code>) <span class="badge b-p0">P0</span></li>
+    <li>Align momentum schema ↔ prompt (<code>conviction</code> enum, <code>trade_plan</code> spec) <span class="badge b-p0">P0</span></li>
+    <li>Frontend: render verdict table + <code>run.output</code>; fix silent trigger/poll failures <span class="badge b-p0">P0</span></li>
+    <li>Fix strategy-default mismatch; fix swing mojibake <span class="badge b-p1">P1</span></li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h4>📏 Phase 2 — Measurement (Weeks 2–3)</h4>
+  <div class="ph-sub">Benchmarking foundation + telemetry. Everything else becomes data-driven after this.</div>
+  <ul>
+    <li>Disagreement logging (deterministic vs LLM) + grounding counter <span class="badge b-p0">P0</span></li>
+    <li>Forward-return backtest harness over historical runs <span class="badge b-p0">P0</span></li>
+    <li><code>scrape_snapshots</code> table (raw payloads + parser SHA) <span class="badge b-p1">P1</span></li>
+    <li>Token/duration telemetry + <code>workflow_task_metrics</code> rollup <span class="badge b-p1">P1</span></li>
+    <li>Structured-output retry/fallback layer <span class="badge b-p0">P0</span></li>
+    <li>Startup recovery sweep for orphaned runs <span class="badge b-p0">P0</span></li>
+    <li>Prompt versioning hash in outputs <span class="badge b-p1">P1</span></li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h4>⚡ Phase 3 — Efficiency &amp; Depth (Weeks 3–6)</h4>
+  <div class="ph-sub">Speed, cost, and analytical depth.</div>
+  <ul>
+    <li>Parallel scrape stage (DAG groups + <code>asyncio.gather</code>) <span class="badge b-p1">P1</span></li>
+    <li>Bounded concurrency + token-bucket limiter within tasks <span class="badge b-p1">P1</span></li>
+    <li>Caching tiers (index 24h, fundamentals 12–24h, candles to session close) <span class="badge b-p1">P1</span></li>
+    <li>Momentum prompt compression (40–60% token cut) <span class="badge b-p1">P1</span></li>
+    <li>Value-investing parity pass (prompt + formatter) <span class="badge b-p1">P1</span></li>
+    <li>NSE official + yfinance data feeds <span class="badge b-p1">P1</span></li>
+    <li><code>completed_with_errors</code> status + per-task retry <span class="badge b-p1">P1</span></li>
+  </ul>
+</div>
+
+<div class="phase">
+  <h4>🌟 Phase 4 — Product Features (Weeks 4–8)</h4>
+  <div class="ph-sub">User-facing leverage, ordered by value.</div>
+  <ul>
+    <li>Stock Hub page + candlestick charts with level overlays <span class="badge b-p1">P1</span></li>
+    <li>AI Accuracy dashboard (consumes Phase 2 metrics) <span class="badge b-p1">P1</span></li>
+    <li>Run comparison / diff view <span class="badge b-p1">P1</span></li>
+    <li>Completion notifications (Telegram/webhook) <span class="badge b-p1">P1</span></li>
+    <li>Portfolio-level synthesis task + contradiction detection <span class="badge b-p2">P2</span></li>
+    <li>Watchlists + create-trade-from-verdict <span class="badge b-p2">P2</span></li>
+    <li>Labeled eval sets + LLM-as-judge + A/B framework <span class="badge b-p2">P2</span></li>
+    <li>Out-of-process queue (Arq/Celery) when multi-worker is needed <span class="badge b-p2">P2</span></li>
+  </ul>
+</div>
+
+<footer>
+  Generated Dec 3, 2025 · Audit of <code>dad-of-anton</code> @ <code>backend/</code> + <code>frontend/</code> · Four parallel sub-agent audits synthesized (orchestration, scrapers, prompts/LLM, frontend) · All findings cite file:line in the repository.
+</footer>
+
+</main>
+</div>
+</body>
+</html>
